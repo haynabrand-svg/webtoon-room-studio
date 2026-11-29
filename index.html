@@ -69,14 +69,14 @@ footer{font-size:11px;color:#9b939b;text-align:center;padding:16px}
 const canvas=document.getElementById('stage'),ctx=canvas.getContext('2d');
 let room=null,character=null,raf=0,recording=false,recorder=null,chunks=[],start=0,elapsed=0;
 const $=id=>document.getElementById(id);
-function loadFile(input,key,label){$(input).addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{window[key]=img;$(label).textContent=f.name;draw(0);$('status').textContent='Scène prête'};img.src=url;});}
+function loadFile(input,key,label){$(input).addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{if(key==='room')room=img;else character=img;$(label).textContent=f.name;draw(0);$('status').textContent='Scène prête'};img.src=url;});}
 loadFile('roomFile','room','roomName');loadFile('charFile','character','charName');
 function cover(img,w,h){const s=Math.max(w/img.width,h/img.height),sw=w/s,sh=h/s;ctx.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,0,0,w,h)}
 function draw(t=0){const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
 if(room){ctx.save();let zoom=1,dx=0,dy=0;const motion=$('motion').value;if(motion==='gentle')zoom=1.025+Math.sin(t*.0005)*.018;if(motion==='float'){dx=Math.sin(t*.0007)*7;dy=Math.cos(t*.0006)*9}ctx.translate(w/2+dx,h/2+dy);ctx.scale(zoom,zoom);ctx.translate(-w/2,-h/2);cover(room,w,h);ctx.restore()}else{const g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,'#dfe6eb');g.addColorStop(1,'#f5dce5');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.fillStyle='#fff9';ctx.font='32px sans-serif';ctx.textAlign='center';ctx.fillText('Importe la photo de ta chambre',w/2,h*.48);ctx.font='22px sans-serif';ctx.fillText('pour commencer ta première scène',w/2,h*.52)}
 const mood=$('mood').value;ctx.save();if(mood==='sunset'){ctx.fillStyle='#f6b77a22';ctx.fillRect(0,0,w,h)}if(mood==='night'){ctx.fillStyle='#1b244b66';ctx.fillRect(0,0,w,h)}if(mood==='rain'){ctx.fillStyle='#7185a522';ctx.fillRect(0,0,w,h)}
 if(character){const scale=+$('scale').value/100,baseH=h*.56*scale,ratio=character.width/character.height,bw=baseH*ratio,bh=baseH,x=(+$('posX').value/100)*w,y=(+$('posY').value/100)*h;ctx.save();let bob=$('motion').value==='float'?Math.sin(t*.002)*8:0;ctx.translate(x,y+bob);ctx.drawImage(character,-bw/2,-bh/2,bw,bh);ctx.restore()}
-if($('petals').checked){for(let i=0;i<18;i++){const seed=i*97;const x=((seed*13+t*(.012+(i%3)*.004))%(w+80))-40,y=((seed*7+t*(.025+(i%4)*.006))%(h+100))-50;ctx.save();ctx.translate(x,y);ctx.rotate(t*.0005+i);ctx.fillStyle='#fff0f5bb';ctx.beginPath();ctx.ellipse(0,0,7,13,0,0,Math.PI*2);ctx.fill();ctx.restore()}}
+if($('petals').checked){for(let i=0;i<18;i++){const seed=i*97;const side=i%2===0?0.08:0.92;const x=side*w+Math.sin(t*.001+i)*w*.035,y=((seed*7+t*(.025+(i%4)*.006))%(h+100))-50;ctx.save();ctx.translate(x,y);ctx.rotate(t*.0005+i);ctx.fillStyle='#fff0f5bb';ctx.beginPath();ctx.ellipse(0,0,7,13,0,0,Math.PI*2);ctx.fill();ctx.restore()}}
 if($('grain').checked){ctx.fillStyle='#ffffff0c';ctx.fillRect(0,0,w,h)}
 const cap=$('caption').value.trim();if(cap){ctx.textAlign='center';ctx.font='500 27px Georgia,serif';ctx.shadowColor='#0008';ctx.shadowBlur=8;ctx.fillStyle='white';ctx.fillText(cap,w/2,h*.91, w*.84)}
 ctx.restore()}
