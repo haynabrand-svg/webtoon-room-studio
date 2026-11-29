@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f4f1">
+<title>Webtoon Room Studio</title>
+<style>
+:root{--ink:#24212b;--muted:#827c88;--paper:#fbf9f7;--line:#e9e3e0;--pink:#e8b9c8;--plum:#655469}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+header{height:72px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:#fff}
+.brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:-.03em}.mark{width:34px;height:34px;border-radius:12px;background:linear-gradient(145deg,#f2d4dc,#c9b7d2);display:grid;place-items:center;font-size:18px}
+.header-right{color:var(--muted);font-size:13px}.layout{display:grid;grid-template-columns:310px minmax(320px,1fr) 270px;min-height:calc(100vh - 72px)}
+aside{padding:24px 20px;border-right:1px solid var(--line);background:#fff}.right{border-right:0;border-left:1px solid var(--line)}
+h1{font-size:23px;letter-spacing:-.04em;margin:0 0 5px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.11em;color:#837987;margin:25px 0 12px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 20px}.field{margin:14px 0}.field label{display:block;font-size:13px;font-weight:650;margin-bottom:7px}
+.upload{display:flex;align-items:center;gap:10px;border:1px dashed #d8cbd4;border-radius:13px;padding:12px;background:#fcf9fb;cursor:pointer;font-size:13px}.upload:hover{border-color:#b78ca3;background:#fff8fb}.upload input{display:none}.hint{font-size:11px;color:var(--muted);margin:6px 2px 0}
+button,select,input[type=text]{font:inherit}button{border:0;border-radius:11px;padding:11px 14px;background:#292531;color:white;font-weight:650;cursor:pointer}button:hover{filter:brightness(1.1)}button.secondary{background:#f1edf0;color:#423b48}button.pink{background:#e8c3d0;color:#382d38}button:disabled{opacity:.45;cursor:not-allowed}
+select,input[type=text]{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:white;color:var(--ink)}
+input[type=range]{width:100%;accent-color:#a77d97}.range-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.center{padding:25px;display:flex;flex-direction:column;align-items:center;gap:16px;min-width:0}.toolbar{width:min(100%,650px);display:flex;justify-content:space-between;align-items:center;gap:10px}.toolbar strong{font-size:14px}.toolbar span{color:var(--muted);font-size:12px}
+.stage-wrap{width:min(100%,430px);padding:10px;background:white;border:1px solid var(--line);border-radius:20px;box-shadow:0 12px 40px #4b34400d}
+canvas{width:100%;height:auto;display:block;border-radius:12px;background:linear-gradient(#e9e9f0,#f8eaf0);aspect-ratio:9/16}
+.actions{width:min(100%,430px);display:grid;grid-template-columns:1fr 1fr;gap:9px}.actions button{padding:13px}
+.note{max-width:430px;color:var(--muted);font-size:12px;text-align:center}
+.pill{display:inline-flex;padding:5px 9px;border-radius:99px;background:#f5edf1;color:#8b6178;font-size:11px;font-weight:700}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;margin:10px 0}.check input{accent-color:#9c718c}
+.tips{font-size:12px;color:var(--muted);padding:12px;border-radius:12px;background:#f8f4f6;margin-top:18px}
+footer{font-size:11px;color:#9b939b;text-align:center;padding:16px}
+@media(max-width:1000px){.layout{grid-template-columns:270px minmax(300px,1fr)}.right{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:20px}.right h2{grid-column:1/-1}}
+@media(max-width:700px){header{padding:0 16px}.header-right{display:none}.layout{display:flex;flex-direction:column}.center{order:-1;padding:16px}.left,.right{border:0;border-top:1px solid var(--line)}aside{padding:20px 16px}.right{display:block}.toolbar{align-items:flex-start}.actions{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="mark">✿</div><span>webtoon room studio</span></div><div class="header-right">Ton petit studio de création · prototype 01</div></header>
+<div class="layout">
+<aside class="left">
+<h1>Créer une scène</h1><p class="sub">Installe ton décor et ton personnage, puis donne vie à ton univers.</p>
+<h2>01 · Tes images</h2>
+<div class="field"><label>Photo de la chambre</label><label class="upload">▧ <span id="roomName">Importer le décor</span><input id="roomFile" type="file" accept="image/*"></label><p class="hint">Ta photo de chambre sert d'arrière-plan.</p></div>
+<div class="field"><label>Personnage WEBTOON</label><label class="upload">♡ <span id="charName">Importer le personnage</span><input id="charFile" type="file" accept="image/*"></label><p class="hint">Un PNG transparent est idéal pour le superposer à la chambre.</p></div>
+<h2>02 · Position du personnage</h2>
+<div class="field"><label>Échelle</label><div class="range-row"><span>Petit</span><b id="scaleVal">100%</b><span>Grand</span></div><input id="scale" type="range" min="35" max="150" value="100"></div>
+<div class="field"><label>Position horizontale</label><div class="range-row"><span>Gauche</span><span id="xVal">50%</span><span>Droite</span></div><input id="posX" type="range" min="0" max="100" value="50"></div>
+<div class="field"><label>Position verticale</label><div class="range-row"><span>Haut</span><span id="yVal">68%</span><span>Bas</span></div><input id="posY" type="range" min="0" max="100" value="68"></div>
+<div class="tips">Astuce : garde le visage entièrement visible. Place les textes, effets et éléments décoratifs à distance de son visage.</div>
+</aside>
+<main class="center">
+<div class="toolbar"><div><strong>Aperçu de la scène</strong><br><span>Format vertical · 9:16</span></div><span class="pill" id="status">En attente des images</span></div>
+<div class="stage-wrap"><canvas id="stage" width="720" height="1280"></canvas></div>
+<div class="actions"><button class="secondary" id="previewBtn">▶ Prévisualiser</button><button id="recordBtn">● Enregistrer la vidéo</button></div>
+<p class="note">L'aperçu utilise tes images localement. Rien n'est envoyé sur GitHub ni stocké sur un serveur.</p>
+</main>
+<aside class="right">
+<div><h2>03 · Ambiance</h2>
+<div class="field"><label>Atmosphère</label><select id="mood"><option value="day">Lumière douce du jour</option><option value="sunset">Golden hour</option><option value="night">Soirée cosy</option><option value="rain">Jour de pluie</option></select></div>
+<div class="field"><label>Mouvement de caméra</label><select id="motion"><option value="gentle">Zoom lent</option><option value="float">Mouvement flottant</option><option value="still">Image fixe</option></select></div>
+<label class="check"><input id="petals" type="checkbox" checked> Pétales flottants</label>
+<label class="check"><input id="grain" type="checkbox" checked> Texture douce</label>
+</div>
+<div><h2>04 · Texte de la vidéo</h2>
+<div class="field"><label>Petite légende</label><input id="caption" type="text" maxlength="70" placeholder="a quiet day in my room..."></div>
+<div class="field"><label>Durée de la vidéo</label><select id="duration"><option value="8">8 secondes</option><option value="12" selected>12 secondes</option><option value="15">15 secondes</option></select></div>
+<div class="tips">Le studio prépare une première base animée. Les futures versions pourront ajouter des poses, des expressions, des scènes et des modèles de publications.</div>
+</div>
+</aside>
+</div>
+<footer>WEBTOON ROOM STUDIO · Prototype local · Créé pour imaginer, animer et préparer tes contenus</footer>
+<script>
+const canvas=document.getElementById('stage'),ctx=canvas.getContext('2d');
+let room=null,character=null,raf=0,recording=false,recorder=null,chunks=[],start=0,elapsed=0;
+const $=id=>document.getElementById(id);
+function loadFile(input,key,label){$(input).addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{window[key]=img;$(label).textContent=f.name;draw(0);$('status').textContent='Scène prête'};img.src=url;});}
+loadFile('roomFile','room','roomName');loadFile('charFile','character','charName');
+function cover(img,w,h){const s=Math.max(w/img.width,h/img.height),sw=w/s,sh=h/s;ctx.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,0,0,w,h)}
+function draw(t=0){const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
+if(room){ctx.save();let zoom=1,dx=0,dy=0;const motion=$('motion').value;if(motion==='gentle')zoom=1.025+Math.sin(t*.0005)*.018;if(motion==='float'){dx=Math.sin(t*.0007)*7;dy=Math.cos(t*.0006)*9}ctx.translate(w/2+dx,h/2+dy);ctx.scale(zoom,zoom);ctx.translate(-w/2,-h/2);cover(room,w,h);ctx.restore()}else{const g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,'#dfe6eb');g.addColorStop(1,'#f5dce5');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.fillStyle='#fff9';ctx.font='32px sans-serif';ctx.textAlign='center';ctx.fillText('Importe la photo de ta chambre',w/2,h*.48);ctx.font='22px sans-serif';ctx.fillText('pour commencer ta première scène',w/2,h*.52)}
+const mood=$('mood').value;ctx.save();if(mood==='sunset'){ctx.fillStyle='#f6b77a22';ctx.fillRect(0,0,w,h)}if(mood==='night'){ctx.fillStyle='#1b244b66';ctx.fillRect(0,0,w,h)}if(mood==='rain'){ctx.fillStyle='#7185a522';ctx.fillRect(0,0,w,h)}
+if(character){const scale=+$('scale').value/100,baseH=h*.56*scale,ratio=character.width/character.height,bw=baseH*ratio,bh=baseH,x=(+$('posX').value/100)*w,y=(+$('posY').value/100)*h;ctx.save();let bob=$('motion').value==='float'?Math.sin(t*.002)*8:0;ctx.translate(x,y+bob);ctx.drawImage(character,-bw/2,-bh/2,bw,bh);ctx.restore()}
+if($('petals').checked){for(let i=0;i<18;i++){const seed=i*97;const x=((seed*13+t*(.012+(i%3)*.004))%(w+80))-40,y=((seed*7+t*(.025+(i%4)*.006))%(h+100))-50;ctx.save();ctx.translate(x,y);ctx.rotate(t*.0005+i);ctx.fillStyle='#fff0f5bb';ctx.beginPath();ctx.ellipse(0,0,7,13,0,0,Math.PI*2);ctx.fill();ctx.restore()}}
+if($('grain').checked){ctx.fillStyle='#ffffff0c';ctx.fillRect(0,0,w,h)}
+const cap=$('caption').value.trim();if(cap){ctx.textAlign='center';ctx.font='500 27px Georgia,serif';ctx.shadowColor='#0008';ctx.shadowBlur=8;ctx.fillStyle='white';ctx.fillText(cap,w/2,h*.91, w*.84)}
+ctx.restore()}
+function animate(ts){if(!start)start=ts;elapsed=ts-start;draw(elapsed);if(recording&&elapsed<+$('duration').value*1000){raf=requestAnimationFrame(animate)}else if(recording){stopRecording()}else{raf=requestAnimationFrame(animate)}}
+$('previewBtn').onclick=()=>{cancelAnimationFrame(raf);start=0;raf=requestAnimationFrame(animate);$('status').textContent='Aperçu animé'};
+function stopRecording(){recording=false;cancelAnimationFrame(raf);if(recorder&&recorder.state!=='inactive')recorder.stop();$('recordBtn').textContent='● Enregistrer la vidéo';$('previewBtn').disabled=false}
+$('recordBtn').onclick=()=>{if(recording){stopRecording();return}if(!canvas.captureStream||!window.MediaRecorder){alert('Ton navigateur ne prend pas en charge l’enregistrement vidéo. Essaie avec Chrome ou Edge.');return}
+chunks=[];const stream=canvas.captureStream(30);let mime='video/webm;codecs=vp9';if(!MediaRecorder.isTypeSupported(mime))mime='video/webm';recorder=new MediaRecorder(stream,{mimeType:mime});recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>{const blob=new Blob(chunks,{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='webtoon-room-scene.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('status').textContent='Vidéo exportée'};recorder.start();recording=true;start=0;$('recordBtn').textContent='■ Arrêter';$('previewBtn').disabled=true;raf=requestAnimationFrame(animate);$('status').textContent='Enregistrement…'};
+['scale','posX','posY','mood','motion','petals','grain','caption'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='scale')$('scaleVal').textContent=$('scale').value+'%';if(id==='posX')$('xVal').textContent=$('posX').value+'%';if(id==='posY')$('yVal').textContent=$('posY').value+'%';if(!recording)draw(elapsed)}));
+draw(0);
+</script>
+</body></html>
