@@ -20,7 +20,7 @@ input[type=range]{width:100%;accent-color:#a77d97}.range-row{display:flex;justif
 .center{padding:25px;display:flex;flex-direction:column;align-items:center;gap:16px;min-width:0}.toolbar{width:min(100%,650px);display:flex;justify-content:space-between;align-items:center;gap:10px}.toolbar strong{font-size:14px}.toolbar span{color:var(--muted);font-size:12px}
 .stage-wrap{width:min(100%,430px);padding:10px;background:white;border:1px solid var(--line);border-radius:20px;box-shadow:0 12px 40px #4b34400d}
 canvas{width:100%;height:auto;display:block;border-radius:12px;background:linear-gradient(#e9e9f0,#f8eaf0);aspect-ratio:9/16}
-.actions{width:min(100%,430px);display:grid;grid-template-columns:1fr 1fr;gap:9px}.actions button{padding:13px}
+.actions{width:min(100%,430px);display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}.actions button{padding:12px 8px;font-size:13px}
 .note{max-width:430px;color:var(--muted);font-size:12px;text-align:center}
 .pill{display:inline-flex;padding:5px 9px;border-radius:99px;background:#f5edf1;color:#8b6178;font-size:11px;font-weight:700}
 .check{display:flex;align-items:center;gap:8px;font-size:13px;margin:10px 0}.check input{accent-color:#9c718c}
@@ -37,7 +37,7 @@ footer{font-size:11px;color:#9b939b;text-align:center;padding:16px}
 <h1>Créer une scène</h1><p class="sub">Installe ton décor et ton personnage, puis donne vie à ton univers.</p>
 <h2>01 · Tes images</h2>
 <div class="field"><label>Photo de la chambre</label><label class="upload">▧ <span id="roomName">Importer le décor</span><input id="roomFile" type="file" accept="image/*"></label><p class="hint">Ta photo de chambre sert d'arrière-plan.</p></div>
-<div class="field"><label>Personnage WEBTOON</label><label class="upload">♡ <span id="charName">Importer le personnage</span><input id="charFile" type="file" accept="image/*"></label><p class="hint">Un PNG transparent est idéal pour le superposer à la chambre.</p></div>
+<div class="field"><label>Personnage WEBTOON</label><label class="upload">♡ <span id="charName">Importer le personnage</span><input id="charFile" type="file" accept="image/*"></label><p class="hint">Un PNG transparent est idéal. Tu peux déplacer le personnage directement dans l'aperçu.</p></div>
 <h2>02 · Position du personnage</h2>
 <div class="field"><label>Échelle</label><div class="range-row"><span>Petit</span><b id="scaleVal">100%</b><span>Grand</span></div><input id="scale" type="range" min="35" max="150" value="100"></div>
 <div class="field"><label>Position horizontale</label><div class="range-row"><span>Gauche</span><span id="xVal">50%</span><span>Droite</span></div><input id="posX" type="range" min="0" max="100" value="50"></div>
@@ -47,7 +47,7 @@ footer{font-size:11px;color:#9b939b;text-align:center;padding:16px}
 <main class="center">
 <div class="toolbar"><div><strong>Aperçu de la scène</strong><br><span>Format vertical · 9:16</span></div><span class="pill" id="status">En attente des images</span></div>
 <div class="stage-wrap"><canvas id="stage" width="720" height="1280"></canvas></div>
-<div class="actions"><button class="secondary" id="previewBtn">▶ Prévisualiser</button><button id="recordBtn">● Enregistrer la vidéo</button></div>
+<div class="actions"><button class="secondary" id="previewBtn">▶ Aperçu</button><button class="secondary" id="pngBtn">↓ Image PNG</button><button id="recordBtn">● Vidéo</button></div>
 <p class="note">L'aperçu utilise tes images localement. Rien n'est envoyé sur GitHub ni stocké sur un serveur.</p>
 </main>
 <aside class="right">
@@ -86,6 +86,17 @@ function stopRecording(){recording=false;cancelAnimationFrame(raf);if(recorder&&
 $('recordBtn').onclick=()=>{if(recording){stopRecording();return}if(!canvas.captureStream||!window.MediaRecorder){alert('Ton navigateur ne prend pas en charge l’enregistrement vidéo. Essaie avec Chrome ou Edge.');return}
 chunks=[];const stream=canvas.captureStream(30);let mime='video/webm;codecs=vp9';if(!MediaRecorder.isTypeSupported(mime))mime='video/webm';recorder=new MediaRecorder(stream,{mimeType:mime});recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>{const blob=new Blob(chunks,{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='webtoon-room-scene.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('status').textContent='Vidéo exportée'};recorder.start();recording=true;start=0;$('recordBtn').textContent='■ Arrêter';$('previewBtn').disabled=true;raf=requestAnimationFrame(animate);$('status').textContent='Enregistrement…'};
 ['scale','posX','posY','mood','motion','petals','grain','caption'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='scale')$('scaleVal').textContent=$('scale').value+'%';if(id==='posX')$('xVal').textContent=$('posX').value+'%';if(id==='posY')$('yVal').textContent=$('posY').value+'%';if(!recording)draw(elapsed)}));
-draw(0);
+
+ // Drag the avatar directly on the vertical canvas.
+ let dragging=false,dragOffsetX=0,dragOffsetY=0;
+ function canvasPoint(ev){const r=canvas.getBoundingClientRect();return {x:(ev.clientX-r.left)/r.width*canvas.width,y:(ev.clientY-r.top)/r.height*canvas.height}}
+ function avatarBounds(){if(!character)return null;const h=canvas.height*.56*(+$('scale').value/100),w=h*character.width/character.height,x=(+$('posX').value/100)*canvas.width,y=(+$('posY').value/100)*canvas.height;return {left:x-w/2,right:x+w/2,top:y-h/2,bottom:y+h/2}}
+ canvas.addEventListener('pointerdown',ev=>{const p=canvasPoint(ev),b=avatarBounds();if(!b||p.x<b.left||p.x>b.right||p.y<b.top||p.y>b.bottom)return;dragging=true;const x=(+$('posX').value/100)*canvas.width,y=(+$('posY').value/100)*canvas.height;dragOffsetX=p.x-x;dragOffsetY=p.y-y;canvas.setPointerCapture(ev.pointerId);canvas.style.cursor='grabbing'});
+ canvas.addEventListener('pointermove',ev=>{if(!dragging){const p=canvasPoint(ev),b=avatarBounds();canvas.style.cursor=b&&p.x>=b.left&&p.x<=b.right&&p.y>=b.top&&p.y<=b.bottom?'grab':'default';return}const p=canvasPoint(ev);$('posX').value=Math.max(0,Math.min(100,Math.round((p.x-dragOffsetX)/canvas.width*100)));$('posY').value=Math.max(0,Math.min(100,Math.round((p.y-dragOffsetY)/canvas.height*100)));$('xVal').textContent=$('posX').value+'%';$('yVal').textContent=$('posY').value+'%';draw(elapsed)});
+ canvas.addEventListener('pointerup',()=>{dragging=false;canvas.style.cursor='default'});
+ canvas.addEventListener('pointercancel',()=>{dragging=false;canvas.style.cursor='default'});
+ $('pngBtn').onclick=()=>{draw(elapsed);const a=document.createElement('a');a.download='webtoon-room-scene.png';a.href=canvas.toDataURL('image/png');a.click();$('status').textContent='Image PNG exportée'};
+ draw(0);
+
 </script>
 </body></html>
