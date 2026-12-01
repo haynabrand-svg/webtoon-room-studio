@@ -51,10 +51,12 @@ footer{font-size:11px;color:#9b939b;text-align:center;padding:16px}
 <p class="note">L'aperçu utilise tes images localement. Rien n'est envoyé sur GitHub ni stocké sur un serveur.</p>
 </main>
 <aside class="right">
-<div><h2>03 · Ambiance</h2>
+<div><h2>03 · Scène & ambiance</h2>
+<div class="field"><label>Modèle de scène</label><select id="preset"><option value="custom">Personnalisée</option><option value="morning">Morning reset</option><option value="study">Study with me</option><option value="rainy">Rainy afternoon</option><option value="night">Late night thoughts</option></select><p class="hint">Un modèle règle l’ambiance et la légende de départ.</p></div>
 <div class="field"><label>Atmosphère</label><select id="mood"><option value="day">Lumière douce du jour</option><option value="sunset">Golden hour</option><option value="night">Soirée cosy</option><option value="rain">Jour de pluie</option></select></div>
 <div class="field"><label>Mouvement de caméra</label><select id="motion"><option value="gentle">Zoom lent</option><option value="float">Mouvement flottant</option><option value="still">Image fixe</option></select></div>
-<label class="check"><input id="petals" type="checkbox" checked> Pétales flottants</label>
+<label class="check"><input id="petals" type="checkbox" checked> Pétales flottants (derrière le personnage)</label>
+<label class="check"><input id="rainFx" type="checkbox"> Pluie sur les bords de la scène</label>
 <label class="check"><input id="grain" type="checkbox" checked> Texture douce</label>
 </div>
 <div><h2>04 · Texte de la vidéo</h2>
@@ -75,8 +77,10 @@ function cover(img,w,h){const s=Math.max(w/img.width,h/img.height),sw=w/s,sh=h/s
 function draw(t=0){const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
 if(room){ctx.save();let zoom=1,dx=0,dy=0;const motion=$('motion').value;if(motion==='gentle')zoom=1.025+Math.sin(t*.0005)*.018;if(motion==='float'){dx=Math.sin(t*.0007)*7;dy=Math.cos(t*.0006)*9}ctx.translate(w/2+dx,h/2+dy);ctx.scale(zoom,zoom);ctx.translate(-w/2,-h/2);cover(room,w,h);ctx.restore()}else{const g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,'#dfe6eb');g.addColorStop(1,'#f5dce5');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.fillStyle='#fff9';ctx.font='32px sans-serif';ctx.textAlign='center';ctx.fillText('Importe la photo de ta chambre',w/2,h*.48);ctx.font='22px sans-serif';ctx.fillText('pour commencer ta première scène',w/2,h*.52)}
 const mood=$('mood').value;ctx.save();if(mood==='sunset'){ctx.fillStyle='#f6b77a22';ctx.fillRect(0,0,w,h)}if(mood==='night'){ctx.fillStyle='#1b244b66';ctx.fillRect(0,0,w,h)}if(mood==='rain'){ctx.fillStyle='#7185a522';ctx.fillRect(0,0,w,h)}
-if(character){const scale=+$('scale').value/100,baseH=h*.56*scale,ratio=character.width/character.height,bw=baseH*ratio,bh=baseH,x=(+$('posX').value/100)*w,y=(+$('posY').value/100)*h;ctx.save();let bob=$('motion').value==='float'?Math.sin(t*.002)*8:0;ctx.translate(x,y+bob);ctx.drawImage(character,-bw/2,-bh/2,bw,bh);ctx.restore()}
+// Environmental particles are drawn before the avatar, never over the face.
 if($('petals').checked){for(let i=0;i<18;i++){const seed=i*97;const side=i%2===0?0.08:0.92;const x=side*w+Math.sin(t*.001+i)*w*.035,y=((seed*7+t*(.025+(i%4)*.006))%(h+100))-50;ctx.save();ctx.translate(x,y);ctx.rotate(t*.0005+i);ctx.fillStyle='#fff0f5bb';ctx.beginPath();ctx.ellipse(0,0,7,13,0,0,Math.PI*2);ctx.fill();ctx.restore()}}
+if($('rainFx').checked){ctx.save();ctx.strokeStyle='#dce8f2a8';ctx.lineWidth=2;for(let i=0;i<46;i++){const x=(i%2===0?w*.045:w*.955)+Math.sin(i*4)*w*.018;const y=(i*83+t*.45)%(h+50)-25;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-8,y+25);ctx.stroke()}ctx.restore()}
+if(character){const scale=+$('scale').value/100,baseH=h*.56*scale,ratio=character.width/character.height,bw=baseH*ratio,bh=baseH,x=(+$('posX').value/100)*w,y=(+$('posY').value/100)*h;ctx.save();let bob=$('motion').value==='float'?Math.sin(t*.002)*8:0;ctx.translate(x,y+bob);ctx.drawImage(character,-bw/2,-bh/2,bw,bh);ctx.restore()}
 if($('grain').checked){ctx.fillStyle='#ffffff0c';ctx.fillRect(0,0,w,h)}
 const cap=$('caption').value.trim();if(cap){ctx.textAlign='center';ctx.font='500 27px Georgia,serif';ctx.shadowColor='#0008';ctx.shadowBlur=8;ctx.fillStyle='white';ctx.fillText(cap,w/2,h*.91, w*.84)}
 ctx.restore()}
@@ -85,7 +89,7 @@ $('previewBtn').onclick=()=>{cancelAnimationFrame(raf);start=0;raf=requestAnimat
 function stopRecording(){recording=false;cancelAnimationFrame(raf);if(recorder&&recorder.state!=='inactive')recorder.stop();$('recordBtn').textContent='● Enregistrer la vidéo';$('previewBtn').disabled=false}
 $('recordBtn').onclick=()=>{if(recording){stopRecording();return}if(!canvas.captureStream||!window.MediaRecorder){alert('Ton navigateur ne prend pas en charge l’enregistrement vidéo. Essaie avec Chrome ou Edge.');return}
 chunks=[];const stream=canvas.captureStream(30);let mime='video/webm;codecs=vp9';if(!MediaRecorder.isTypeSupported(mime))mime='video/webm';recorder=new MediaRecorder(stream,{mimeType:mime});recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>{const blob=new Blob(chunks,{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='webtoon-room-scene.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('status').textContent='Vidéo exportée'};recorder.start();recording=true;start=0;$('recordBtn').textContent='■ Arrêter';$('previewBtn').disabled=true;raf=requestAnimationFrame(animate);$('status').textContent='Enregistrement…'};
-['scale','posX','posY','mood','motion','petals','grain','caption'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='scale')$('scaleVal').textContent=$('scale').value+'%';if(id==='posX')$('xVal').textContent=$('posX').value+'%';if(id==='posY')$('yVal').textContent=$('posY').value+'%';if(!recording)draw(elapsed)}));
+['scale','posX','posY','mood','motion','petals','rainFx','grain','caption'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='scale')$('scaleVal').textContent=$('scale').value+'%';if(id==='posX')$('xVal').textContent=$('posX').value+'%';if(id==='posY')$('yVal').textContent=$('posY').value+'%';if(!recording)draw(elapsed)}));
 
  // Drag the avatar directly on the vertical canvas.
  let dragging=false,dragOffsetX=0,dragOffsetY=0;
@@ -97,6 +101,8 @@ chunks=[];const stream=canvas.captureStream(30);let mime='video/webm;codecs=vp9'
  canvas.addEventListener('pointercancel',()=>{dragging=false;canvas.style.cursor='default'});
  $('pngBtn').onclick=()=>{draw(elapsed);const a=document.createElement('a');a.download='webtoon-room-scene.png';a.href=canvas.toDataURL('image/png');a.click();$('status').textContent='Image PNG exportée'};
  draw(0);
+
+$('preset').addEventListener('change',()=>{const p=$('preset').value;const presets={morning:{mood:'day',motion:'gentle',petals:true,rainFx:false,caption:'slow mornings, softer thoughts'},study:{mood:'day',motion:'still',petals:false,rainFx:false,caption:'study with me · one step at a time'},rainy:{mood:'rain',motion:'float',petals:false,rainFx:true,caption:'a quiet rainy afternoon'},night:{mood:'night',motion:'gentle',petals:false,rainFx:false,caption:'late night thoughts'}};if(p==='custom')return;const s=presets[p];$('mood').value=s.mood;$('motion').value=s.motion;$('petals').checked=s.petals;$('rainFx').checked=s.rainFx;$('caption').value=s.caption;draw(elapsed)});
 
 </script>
 </body></html>
